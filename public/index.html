@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GatePass</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0f0f13;
+      color: #e8e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+      padding: 2rem 1rem;
+    }
+
+    .card {
+      background: #1a1a24;
+      border: 1px solid #2a2a3a;
+      border-radius: 16px;
+      padding: 2.5rem 2rem;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 24px 64px rgba(0,0,0,.5);
+    }
+
+    .logo {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    .logo-icon {
+      font-size: 2.5rem;
+      display: block;
+      margin-bottom: .4rem;
+    }
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -.02em;
+      color: #fff;
+    }
+    .tagline {
+      font-size: .8rem;
+      color: #666;
+      margin-top: .2rem;
+    }
+
+    label {
+      display: block;
+      font-size: .78rem;
+      font-weight: 600;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      margin-bottom: .4rem;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: .7rem 1rem;
+      background: #111118;
+      border: 1px solid #2a2a3a;
+      border-radius: 8px;
+      color: #e8e8f0;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color .15s;
+    }
+    input[type="text"]:focus { border-color: #6c63ff; }
+
+    .btn-group {
+      display: flex;
+      gap: .75rem;
+      margin-top: 1.25rem;
+    }
+
+    button {
+      flex: 1;
+      padding: .7rem 1rem;
+      border: none;
+      border-radius: 8px;
+      font-size: .9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .15s, transform .1s;
+    }
+    button:active { transform: scale(.97); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: #6c63ff;
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: #7d75ff; }
+
+    .btn-secondary {
+      background: #252535;
+      color: #ccc;
+      border: 1px solid #2a2a3a;
+    }
+    .btn-secondary:hover:not(:disabled) { background: #2e2e42; }
+
+    #status {
+      margin-top: 1.25rem;
+      padding: .75rem 1rem;
+      border-radius: 8px;
+      font-size: .88rem;
+      line-height: 1.5;
+      display: none;
+    }
+    #status.info    { background: #1a2030; border: 1px solid #2a3a60; color: #7ab3ff; display: block; }
+    #status.success { background: #0f2018; border: 1px solid #1a4030; color: #4ecb82; display: block; }
+    #status.error   { background: #200f0f; border: 1px solid #4a1a1a; color: #e06060; display: block; }
+
+    #welcome {
+      display: none;
+      text-align: center;
+      padding: 1rem 0;
+    }
+    #welcome .welcome-icon { font-size: 3rem; margin-bottom: .5rem; display: block; }
+    #welcome .welcome-name { font-size: 1.1rem; font-weight: 600; color: #fff; }
+    #welcome .welcome-sub  { font-size: .85rem; color: #666; margin-top: .25rem; }
+    .btn-logout {
+      margin-top: 1.25rem;
+      width: 100%;
+      background: #252535;
+      color: #888;
+      border: 1px solid #2a2a3a;
+      padding: .6rem;
+      border-radius: 8px;
+      font-size: .85rem;
+      cursor: pointer;
+    }
+    .btn-logout:hover { background: #2e2e42; color: #ccc; }
+
+    /* ── Debug log panel ── */
+    #debug-panel {
+      width: 100%;
+      max-width: 560px;
+      background: #0d0d11;
+      border: 1px solid #1e1e2e;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .debug-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: .5rem .9rem;
+      background: #141420;
+      border-bottom: 1px solid #1e1e2e;
+    }
+    .debug-title {
+      font-size: .7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: #444;
+    }
+    .debug-clear, .debug-copy {
+      font-size: .7rem;
+      color: #333;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      flex: unset;
+      font-weight: 500;
+    }
+    .debug-clear:hover { color: #666; }
+    .debug-copy:hover  { color: #7ab3ff; }
+    .debug-copy.copied { color: #4ecb82; }
+    #debug-log {
+      padding: .6rem .9rem;
+      height: 220px;
+      overflow-y: auto;
+      font-family: 'SF Mono', ui-monospace, monospace;
+      font-size: .72rem;
+      line-height: 1.6;
+    }
+    .log-line { display: flex; gap: .5rem; }
+    .log-ts   { color: #333; flex-shrink: 0; }
+    .log-msg  { color: #7ab3ff; word-break: break-all; }
+    .log-msg.ok   { color: #4ecb82; }
+    .log-msg.err  { color: #e06060; }
+    .log-msg.dim  { color: #444; }
+    .log-msg.srv  { color: #c9a84c; }
+    .log-msg.srv.ok  { color: #8ecb6a; }
+    .log-msg.srv.err { color: #e06060; }
+    .log-msg.srv.dim { color: #554d30; }
+    .log-src { font-size: .65rem; color: #333; flex-shrink: 0; width: 2.2rem; text-align: right; margin-right: .15rem; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">
+      <span class="logo-icon">🔑</span>
+      <h1>GatePass</h1>
+      <div class="tagline">Passwordless login with passkeys</div>
+    </div>
+
+    <div id="auth-form">
+      <label for="username">Username</label>
+      <input type="text" id="username" placeholder="alice" autocomplete="username webauthn" />
+
+      <div class="btn-group">
+        <button class="btn-primary" id="btn-register">Register</button>
+        <button class="btn-secondary" id="btn-login">Sign in</button>
+      </div>
+    </div>
+
+    <div id="welcome">
+      <span class="welcome-icon">✅</span>
+      <div class="welcome-name" id="welcome-name"></div>
+      <div class="welcome-sub">Authenticated with passkey</div>
+      <button class="btn-logout" id="btn-logout">Sign out</button>
+    </div>
+
+    <div id="status"></div>
+  </div>
+
+  <div id="debug-panel">
+    <div class="debug-header">
+      <span class="debug-title">Debug log</span>
+      <div style="display:flex;gap:.75rem;align-items:center;">
+        <button class="debug-copy" id="btn-copy-log">&#x2398;</button>
+        <button class="debug-clear" id="btn-clear-log">clear</button>
+      </div>
+    </div>
+    <div id="debug-log"></div>
+  </div>
+
+  <script type="module">
+    import {
+      startRegistration,
+      startAuthentication,
+      browserSupportsWebAuthnAutofill,
+    } from 'https://cdn.jsdelivr.net/npm/@simplewebauthn/browser@13/esm/index.js';
+
+    const usernameEl  = document.getElementById('username');
+    const btnRegister = document.getElementById('btn-register');
+    const btnLogin    = document.getElementById('btn-login');
+    const btnLogout   = document.getElementById('btn-logout');
+    const statusEl    = document.getElementById('status');
+    const authForm    = document.getElementById('auth-form');
+    const welcomeEl   = document.getElementById('welcome');
+    const welcomeName = document.getElementById('welcome-name');
+    const debugLog    = document.getElementById('debug-log');
+    const btnClearLog = document.getElementById('btn-clear-log');
+
+    // ── Debug logger ──────────────────────────────────────────────────────────
+
+    function log(msg, kind = '', source = 'cli') {
+      const ts = new Date().toLocaleTimeString('en', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const line = document.createElement('div');
+      line.className = 'log-line';
+      const srcClass = source === 'srv' ? 'srv' : '';
+      const msgClass = [source === 'srv' ? 'srv' : '', kind].filter(Boolean).join(' ');
+      line.innerHTML =
+        `<span class="log-ts">${ts}</span>` +
+        `<span class="log-src" style="color:${source==='srv'?'#554d30':'#222'}">${source==='srv'?'srv':''}</span>` +
+        `<span class="log-msg ${msgClass}">${escHtml(msg)}</span>`;
+      debugLog.appendChild(line);
+      debugLog.scrollTop = debugLog.scrollHeight;
+    }
+
+    // Server log stream via SSE
+    const evtSource = new EventSource('/events');
+    evtSource.onmessage = (e) => {
+      const { msg, kind } = JSON.parse(e.data);
+      log(msg, kind, 'srv');
+    };
+
+    function escHtml(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    btnClearLog.addEventListener('click', () => { debugLog.innerHTML = ''; });
+
+    const btnCopyLog = document.getElementById('btn-copy-log');
+    btnCopyLog.addEventListener('click', async () => {
+      const text = [...debugLog.querySelectorAll('.log-line')]
+        .map(l => `${l.querySelector('.log-ts').textContent}  ${l.querySelector('.log-msg').textContent}`)
+        .join('\n');
+      await navigator.clipboard.writeText(text);
+      btnCopyLog.classList.add('copied');
+      btnCopyLog.textContent = '✓';
+      setTimeout(() => { btnCopyLog.classList.remove('copied'); btnCopyLog.innerHTML = '&#x2398;'; }, 1500);
+    });
+
+    log('GatePass loaded', 'dim');
+
+    // ── Conditional UI ────────────────────────────────────────────────────────
+
+    async function startConditionalAuth() {
+      const supported = await browserSupportsWebAuthnAutofill();
+      if (!supported) { log('conditional UI not supported in this browser', 'dim'); return; }
+
+      log('conditional UI armed — passkey picker will appear when you click the username field', 'dim');
+      log('  (browser holds a dormant WebAuthn request with mediation:"conditional")', 'dim');
+      try {
+        const resp = await post('/login/start', {});
+        const { sessionId, ...optionsJSON } = resp;
+        log('  waiting silently — no user interaction needed yet', 'dim');
+        const credential = await startAuthentication({ optionsJSON, useBrowserAutofill: true });
+        log(`passkey selected from autofill picker`);
+        log(`  credential id: ${credential.id.slice(0,22)}…`, 'ok');
+        log(`  authenticatorData + clientDataJSON signed by device private key`);
+        const result = await post('/login/finish', { credential, sessionId });
+        if (result.verified) {
+          log(`authenticated as "${result.username}" via autofill`, 'ok');
+          showWelcome(result.username);
+        }
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          log('conditional UI aborted (normal — superseded by button click)', 'dim');
+        } else if (err.message === 'credential not found') {
+          log('conditional UI: passkey not in server store (stale key — delete from System Settings → Passwords)', 'dim');
+          startConditionalAuth();
+        } else {
+          log(`conditional UI error: ${err.message}`, 'err');
+          startConditionalAuth();
+        }
+      }
+    }
+
+    startConditionalAuth();
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+
+    function setStatus(msg, type = 'info') {
+      statusEl.textContent = msg;
+      statusEl.className = type;
+    }
+
+    function clearStatus() {
+      statusEl.className = '';
+      statusEl.textContent = '';
+    }
+
+    function setLoading(on) {
+      btnRegister.disabled = on;
+      btnLogin.disabled = on;
+    }
+
+    async function post(url, body) {
+      log(`POST ${url}`);
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await r.json();
+      if (!r.ok) {
+        log(`  ${r.status} ${data.error || 'error'}`, 'err');
+        throw new Error(data.error || `HTTP ${r.status}`);
+      }
+      log(`  ${r.status} OK`, 'ok');
+      return data;
+    }
+
+    function showWelcome(username) {
+      authForm.style.display = 'none';
+      welcomeName.textContent = username;
+      welcomeEl.style.display = 'block';
+      clearStatus();
+    }
+
+    // ── Registration ──────────────────────────────────────────────────────────
+
+    btnRegister.addEventListener('click', async () => {
+      const username = usernameEl.value.trim();
+      if (!username) return setStatus('Enter a username first.', 'error');
+
+      clearStatus();
+      setLoading(true);
+      setStatus('Starting registration…');
+      log(`register → user "${username}"`);
+
+      try {
+        const options = await post('/register/start', { username });
+        log(`  challenge: ${options.challenge.slice(0,22)}… (server-generated nonce)`);
+        log(`  pubKeyCredParams: ${options.pubKeyCredParams.map(p=>p.alg).join(', ')} (preferred signing algorithms)`);
+
+        log('asking browser to create a new passkey…');
+        log('  browser prompts OS — device generates a key pair in secure enclave / TPM');
+        const credential = await startRegistration({ optionsJSON: options });
+        log(`  credential id: ${credential.id.slice(0,22)}… (public handle for this passkey)`, 'ok');
+        log(`  attestation: none (we trust the authenticator without asking for proof of model)`);
+
+        await post('/register/finish', { username, credential });
+        log('registration complete — re-arming conditional UI', 'ok');
+        setStatus(`Passkey registered for "${username}". You can now sign in.`, 'success');
+        startConditionalAuth();
+      } catch (err) {
+        log(`registration failed: ${err.message}`, 'err');
+        setStatus(err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    // ── Authentication ────────────────────────────────────────────────────────
+
+    btnLogin.addEventListener('click', async () => {
+      const username = usernameEl.value.trim();
+      if (!username) return setStatus('Enter a username first.', 'error');
+
+      clearStatus();
+      setLoading(true);
+      setStatus('Starting authentication…');
+      log(`login → user "${username}"`);
+
+      try {
+        const options = await post('/login/start', { username });
+        log(`  challenge: ${options.challenge.slice(0,22)}… (single-use — replaying this would fail)`);
+        log(`  ${options.allowCredentials?.length ?? 0} allowed credential(s) sent to browser`);
+
+        log('asking device to sign the challenge…');
+        log('  device looks up the private key by credential id, runs user verification (Touch ID etc.)');
+        const credential = await startAuthentication({ optionsJSON: options });
+        log(`  got assertion — credential id: ${credential.id.slice(0,22)}…`, 'ok');
+        log(`  response contains: authenticatorData, clientDataJSON, signature (not the private key)`);
+
+        const result = await post('/login/finish', { username, credential });
+        if (result.verified) {
+          log(`authenticated as "${result.username}"`, 'ok');
+          showWelcome(result.username);
+        }
+      } catch (err) {
+        log(`login failed: ${err.message}`, 'err');
+        setStatus(err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    btnLogout.addEventListener('click', () => {
+      log('signed out', 'dim');
+      welcomeEl.style.display = 'none';
+      authForm.style.display = 'block';
+      usernameEl.value = '';
+      clearStatus();
+      startConditionalAuth();
+    });
+  </script>
+</body>
+</html>
